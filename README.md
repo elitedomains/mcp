@@ -7,15 +7,15 @@ answer buyers and read the invoices behind it all — from any AI agent that spe
 This is the official MCP server of **[ELITEDOMAINS](https://elitedomains.com)**. There is
 nothing to install, clone or run: point an MCP client at `https://mcp.elitedomains.com`,
 authenticate with a personal access token from your ELITEDOMAINS account, and the
-66 tools below appear.
+70 tools below appear.
 
 |  |  |
 | --- | --- |
 | **Endpoint** | `https://mcp.elitedomains.com` (clients configured with `https://mcp.elitedomains.de` keep working) |
 | **Transport** | Streamable HTTP |
 | **Authentication** | OAuth 2.1 with Dynamic Client Registration, or a bearer token — the same personal access token as the REST API |
-| **Tools** | 66 |
-| **Server version** | 1.0.0 |
+| **Tools** | 70 |
+| **Server version** | 1.3.0 |
 | **Price** | free; you pay for the domains you buy, not for the interface |
 | **Operator** | [ELITEDOMAINS](https://elitedomains.com), Germany |
 
@@ -178,6 +178,8 @@ two rate limits (see [Rate limits](#rate-limits)).
 | `order-domains` ⚡ | Register and/or transfer up to 250 domains in one order, paid with a single charge and billed on a single invoice. Each domain may carry its own settings. Runs in the background; check progress with get-domain-order. | `POST /domains/orders` | `domains:write` |
 | `get-domain-order` | Get the state of a domain order placed with order-domains: the result of each domain, the payment and the invoice. | `GET /domains/orders/{id}` | `domains:read` |
 | `update-domain` ⚡ | Update a domain's redirector settings and/or owner handle. | `PATCH /domains` | `domains:write` |
+| `add-dns-records` ⚡ | Add single DNS records to a domain. Its other records, DNSSEC and redirects stay as they are, unlike with update-domain, which replaces the whole list. | `POST /domains/records` | `domains:write` |
+| `remove-dns-records` ⚡ | Remove single DNS records from a domain, matched by type, name and value (MX also by prio). Its other records, DNSSEC and redirects stay as they are. | `DELETE /domains/records` | `domains:write` |
 | `delete-domain` ⚡ | Delete a domain, or put it into the transit state instead of deleting. | `DELETE /domains` | `domains:write` |
 | `set-domain-tags` | Assign tags to a domain in the account. | `POST /domains/tags` | `domains:write` |
 | `get-domain-auth-info` ⚡ | Get the AuthInfo (transfer) code for a domain in the account. | `GET /domains/authinfo` | `domains:write` |
@@ -199,6 +201,7 @@ two rate limits (see [Rate limits](#rate-limits)).
 | --- | --- | --- | --- |
 | `list-offers` | List the sale pages (domain offers) in the account, with filtering, ordering and pagination. | `GET /offers` | `offers:read` |
 | `list-offer-filters` | List the tags and TLDs available to filter the sale pages (offers) listing by, with counts. | `GET /offers/filters` | `offers:read` |
+| `get-offer-verification` | Get how to verify an external sale page: your account's verification nameservers (switch to them only after create-offer, which sets up the zone), or the TXT record (and optional A record) to add while keeping the current nameservers. | `GET /offers/verification` | `offers:read` |
 | `create-offer` | Create a sale page (domain offer) for a domain in the account. | `POST /offers` | `offers:write` |
 | `update-offer` | Update the configuration of a sale page (domain offer) in the account, e.g. template, price, status, or content. | `PATCH /offers` | `offers:write` |
 | `update-offer-price` | Update the asking price of a sale page (domain offer) in the account. | `PATCH /offers/price` | `offers:write` |
@@ -231,7 +234,7 @@ two rate limits (see [Rate limits](#rate-limits)).
 | `send-counter-offer` | Send a counter-offer (new asking price) for a lead, or the seller's first price if the lead had none yet. | `POST /leads/{id}/counter-offer` | `leads:write` |
 | `accept-price-suggestion` | Accept a lead's pending buyer price suggestion. | `POST /leads/{id}/accept` | `leads:write` |
 | `get-lead-messages` | Read the course of a negotiation (lead): messages of buyer and seller, price suggestions, offers and events, oldest first. | `GET /leads/{id}/messages` | `leads:read` |
-| `send-lead-message` | Send a message to the buyer of a lead. Contact details are masked; the buyer gets one email for unread messages after five minutes. | `POST /leads/{id}/messages` | `leads:write` |
+| `send-lead-message` | Send a message to the buyer of a lead. The text reaches the buyer as written; the buyer gets one email for unread messages after five minutes. | `POST /leads/{id}/messages` | `leads:write` |
 | `archive-lead` | Archive a lead (end the negotiation). A pending buyer price suggestion is turned down by email. | `POST /leads/{id}/archive` | `leads:write` |
 | `withdraw-counter-offer` | Withdraw your open counter-offer to a lead. Its checkout link stops working and the buyer is told. | `POST /leads/{id}/withdraw-offer` | `leads:write` |
 
@@ -254,6 +257,7 @@ two rate limits (see [Rate limits](#rate-limits)).
 | Tool | What it does | REST | Scope |
 | --- | --- | --- | --- |
 | `list-transactions` | List your domain sale transactions, with filtering by domain, sorting, and pagination. | `GET /transactions` | `transactions:read` |
+| `submit-transaction-authcode` ⚡ | Hand in the AuthInfo code of an external domain you sold, once the buyer has paid (the transaction shows awaiting_authcode). The code is checked at the registry where possible before it is accepted. | `POST /transactions/{id}/authcode` | `transactions:write` |
 
 ### Invoices
 
@@ -268,10 +272,10 @@ two rate limits (see [Rate limits](#rate-limits)).
 | Tool | What it does | REST | Scope |
 | --- | --- | --- | --- |
 | `list-catcher-orders` | List the backorder (catcher) orders in the authenticated account, with filtering, ordering and pagination. | `GET /backorder/catcher` | `catcher:read` |
-| `list-droplist` | List .de domains about to be deleted that can be backordered: RGP domains (deleted, in the redemption grace period) and quarantine domains (failed owner verification), with type, estimated drop date and its precision, detected AuthInfo2, rating, DNS usage of other TLDs and whether you have added them. | `GET /backorder/droplist` | `catcher:read` |
+| `list-droplist` | List domains about to be deleted that can be backordered: .de RGP domains (deleted, in the redemption grace period), .de quarantine domains (failed owner verification) and deleted .ch, .li and .at domains (type `drop`), with type, estimated drop date and its precision, detected AuthInfo2, rating, DNS usage of other TLDs and whether you have added them. | `GET /backorder/droplist` | `catcher:read` |
 | `list-catcher-filters` | List the tags and TLDs available to filter the backorder (catcher) orders listing by, with counts. | `GET /backorder/catcher/filters` | `catcher:read` |
 | `catcher-info` | Get backorder (catcher) information for a specific domain name. | `GET /backorder/catcher/info` | `catcher:read` |
-| `create-catcher-order` ⚡ | Place a backorder (catcher) for a .de domain so it is caught when it drops. Only .de domains are supported. | `POST /backorder/catcher` | `catcher:write` |
+| `create-catcher-order` ⚡ | Place a backorder (catcher) for a domain so it is caught when it drops: a .de domain in RGP or quarantine, or a .ch, .li or .at domain from the droplist. The minimum price depends on the TLD, see the price parameter. | `POST /backorder/catcher` | `catcher:write` |
 | `delete-catcher-order` | Remove a backorder (catcher) order for a domain. | `DELETE /backorder/catcher` | `catcher:write` |
 
 ### Playbooks
@@ -321,15 +325,24 @@ Every tool takes a `sandbox` argument. With `sandbox: 1` the call is authenticat
 validated exactly as usual, but nothing is written, nothing is ordered and nothing is
 charged — the safe way to let a new agent loose on a real portfolio for the first time.
 
-**Judge a dry run by what you sent, not by what came back.** Most tools mark it in
-their answer ("Note would be saved (sandbox mode)"), but not all of them do:
-`register-domain` replies `Domain created` either way. Nothing was created — the
-message is simply the same one a real registration returns, so neither you nor an agent
-can tell the two apart from the response alone.
+Every write tool's answer to a dry run carries `"simulated": true`, and its message says what
+would have happened ("Note would be saved (sandbox mode)"). The call is checked like a real
+one: a dry run fails where the real call would fail, with the same status. What it cannot
+check is the registry's own verdict — whether a domain is still free, whether an AuthInfo
+code fits.
 
 The tools' input schemas do not list the argument, so a model will not reach for it on
 its own: put it in your client's instructions ("always call the ELITEDOMAINS tools with
 sandbox: 1") for as long as you want a dry run.
+
+## Simulation tokens
+
+The surer way to a dry run is a token created with **Simulation mode** in the API
+settings. Every call with it runs in sandbox mode, whatever the agent sends, and every
+write tool's answer carries `"simulated": true`, so neither you nor the agent can mistake
+it for a real change. Read tools return your real data. When the integration works,
+replace the token; the calls stay the same. Simulation is fixed when the token is
+created and cannot be switched off later.
 
 ## Privacy
 
@@ -366,5 +379,5 @@ until an agent you configured asks for it. See our
 ---
 
 <sub>Generated from the live tool catalogue of the ELITEDOMAINS MCP server
-(version 1.0.0) with `php artisan mcp:docs`. The server itself is
+(version 1.3.0) with `php artisan mcp:docs`. The server itself is
 closed-source and hosted by us; this repository only carries its documentation.</sub>
